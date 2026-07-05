@@ -12,7 +12,7 @@
  * consistent across the product (no Authentik involved).
  */
 import { betterAuth } from "better-auth";
-import { jwt, oidcProvider } from "better-auth/plugins";
+import { oauthProvider } from "@better-auth/oauth-provider";
 import { Pool } from "pg";
 
 function required(name: string): string {
@@ -53,11 +53,19 @@ export const auth = betterAuth({
   database: pool,
   socialProviders,
   plugins: [
-    jwt(),
-    oidcProvider({
+    // Current OAuth 2.1 provider (replaces the deprecated oidc-provider).
+    // Bundles the JWT plugin, so access tokens are JWTs verifiable at /jwks —
+    // exactly what the MCP server needs. DCR lets Claude self-register; the
+    // unauthenticated variant is required because MCP clients register before
+    // they have any credentials.
+    oauthProvider({
       loginPage: "/login",
+      // Required by the type; not shown because skipConsent auto-approves — for
+      // a personal MCP connector, signing in *is* the authorization.
+      consentPage: "/consent",
+      skipConsent: true,
       allowDynamicClientRegistration: true,
-      useJWTPlugin: true,
+      allowUnauthenticatedClientRegistration: true,
     }),
   ],
 });
