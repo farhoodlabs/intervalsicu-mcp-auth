@@ -1,0 +1,63 @@
+/**
+ * Better Auth configuration — the Intervals.icu MCP product's identity provider.
+ *
+ * - Users sign in with Google / Apple (social providers).
+ * - `oidcProvider` makes this an OAuth/OIDC authorization server with **Dynamic
+ *   Client Registration** (RFC 7591), so Claude's MCP connector self-registers.
+ * - `jwt` issues asymmetric-signed access tokens with a JWKS endpoint, which the
+ *   MCP server verifies exactly like it verified Authentik.
+ *
+ * Identity note: the token `sub` is this service's user id. The MCP server and
+ * portal both key per-user Intervals credentials on that same id, so identity is
+ * consistent across the product (no Authentik involved).
+ */
+import { betterAuth } from "better-auth";
+import { jwt, oidcProvider } from "better-auth/plugins";
+import { Pool } from "pg";
+
+function required(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`${name} is required`);
+  return v;
+}
+
+const socialProviders: Record<string, unknown> = {};
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  socialProviders.google = {
+    clientId: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+  };
+}
+if (process.env.APPLE_CLIENT_ID && process.env.APPLE_CLIENT_SECRET) {
+  socialProviders.apple = {
+    clientId: process.env.APPLE_CLIENT_ID,
+    clientSecret: process.env.APPLE_CLIENT_SECRET,
+    appBundleIdentifier: process.env.APPLE_APP_BUNDLE_IDENTIFIER,
+  };
+}
+
+// Better Auth keeps its own tables in a dedicated schema so they sit cleanly
+// alongside the MCP app's tables in the same CNPG database.
+const pool = new Pool({
+  connectionString: required("AUTH_DATABASE_URL"),
+  options: "-c search_path=betterauth,public",
+});
+
+export const auth = betterAuth({
+  // Public origin incl. the gateway path prefix (e.g. https://host/auth). The
+  // gateway strips /auth before forwarding, so Better Auth's own routing uses
+  // its default basePath while generated URLs/issuer keep the /auth prefix.
+  baseURL: required("BETTER_AUTH_URL"),
+  secret: required("BETTER_AUTH_SECRET"),
+  trustedOrigins: (process.env.TRUSTED_ORIGINS ?? "").split(",").filter(Boolean),
+  database: pool,
+  socialProviders,
+  plugins: [
+    jwt(),
+    oidcProvider({
+      loginPage: "/login",
+      allowDynamicClientRegistration: true,
+      useJWTPlugin: true,
+    }),
+  ],
+});
