@@ -8,16 +8,14 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "migrate": "npx @better-auth/cli migrate -y",
-    "generate": "npx @better-auth/cli generate",
+    "migrate": "node dist/migrate.js",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "better-auth": "^1.2.9",
+    "better-auth": "^1.6.23",
     "pg": "^8.13.1"
   },
   "devDependencies": {
-    "@better-auth/cli": "^1.2.9",
     "@types/node": "^22.10.0",
     "@types/pg": "^8.11.10",
     "tsx": "^4.19.2",
