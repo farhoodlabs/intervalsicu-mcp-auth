@@ -50,6 +50,7 @@ export const auth = betterAuth({
   // its default basePath while generated URLs/issuer keep the /auth prefix.
   baseURL: required("BETTER_AUTH_URL"),
   secret: required("BETTER_AUTH_SECRET"),
+  logger: { level: (process.env.LOG_LEVEL as "debug" | "info") ?? "info" },
   trustedOrigins: (process.env.TRUSTED_ORIGINS ?? "").split(",").filter(Boolean),
   database: pool,
   socialProviders,
