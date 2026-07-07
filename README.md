@@ -60,7 +60,6 @@ npm start              # node dist/server.js
 | `LOG_LEVEL` | `debug` / `info` (default `info`). |
 | `PORT` | HTTP port (default `8080`). |
 | `PORTAL_CLIENT_ID` / `PORTAL_REDIRECT_URI` | portal client seeded by `migrate.ts` (have defaults). |
-| `DEBUG_EMAIL_PASSWORD` | **debug only** — `=true` enables email/password auth for headless OAuth debugging. Keep off in normal operation. |
 
 ## Deployment
 
